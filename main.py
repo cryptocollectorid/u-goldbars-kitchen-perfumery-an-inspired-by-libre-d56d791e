@@ -3,6 +3,11 @@
 
 Writes an original DIY perfume recipe (inspired by Libre's public notes,
 not the proprietary formula) to entry.txt.
+
+Gate: ENTRY must be a non-empty, non-whitespace-only string of at most
+800 characters (counted exactly as written, including newlines). The
+gate is enforced by validate_entry() before anything is written, so an
+over-limit or blank recipe can never reach entry.txt.
 """
 
 import os
@@ -18,11 +23,29 @@ Method: 1) Add base, then heart, then top oils to a clean glass vial; swirl 30 s
 Safety: patch-test on inner elbow for 24h; stop if irritation occurs."""
 
 
-def main() -> None:
-    if not ENTRY.strip():
+MAX_ENTRY_CHARS = 800
+
+
+def validate_entry(entry: str) -> None:
+    """Enforce the 800-character gate; reject blank recipes.
+
+    Raises TypeError for non-string input and ValueError for an empty
+    string, a whitespace-only string, or text over MAX_ENTRY_CHARS.
+    """
+    if not isinstance(entry, str):
+        raise TypeError(f"ENTRY must be str, got {type(entry).__name__}")
+    if entry == "":
         raise ValueError("ENTRY must not be empty")
-    if len(ENTRY) > 800:
-        raise ValueError(f"ENTRY is {len(ENTRY)} characters; limit is 800")
+    if not entry.strip():
+        raise ValueError("ENTRY must not be whitespace-only")
+    if len(entry) > MAX_ENTRY_CHARS:
+        raise ValueError(
+            f"ENTRY is {len(entry)} characters; limit is {MAX_ENTRY_CHARS}"
+        )
+
+
+def main() -> None:
+    validate_entry(ENTRY)
     output_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
     output_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / "entry.txt").write_text(ENTRY, encoding="utf-8")
